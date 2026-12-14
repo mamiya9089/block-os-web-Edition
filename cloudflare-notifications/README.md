@@ -8,6 +8,7 @@ Set these in Cloudflare Worker Settings:
 - Secret `FIREBASE_SERVICE_ACCOUNT`: the full JSON service-account key for the Firebase project. Keep it server-side; never commit it or put it in index.html.
 - Variable `FIREBASE_API_KEY`: Firebase Web API key.
 - Variable `FIREBASE_PROJECT_ID`: `block-os-messenger`.
+- Variable `FIREBASE_DATABASE_URL`: `https://block-os-messenger-default-rtdb.asia-southeast1.firebasedatabase.app`.
 
 The service account needs permission to send Firebase Cloud Messaging and access Firestore (for example Firebase Cloud Messaging API Admin and Cloud Datastore User, subject to your project's IAM policy).
 
@@ -15,7 +16,7 @@ The service account needs permission to send Firebase Cloud Messaging and access
 1. Create a Worker named `block-os-notifications`.
 2. Upload `src/index.js` as the Worker code, or deploy with Wrangler from this folder.
 3. Add the variables/secrets above.
-4. Copy the Worker URL into the `BLOCKOS_NOTIFICATION_ENDPOINT` constant near the top of index.html.
+4. Copy the Worker URL into the `BLOCKOS_NOTIFICATION_ENDPOINT` constant near the top of index.html (currently blank, so client requests are disabled until configured).
 5. Deploy the updated site.
 
 ## Endpoints
