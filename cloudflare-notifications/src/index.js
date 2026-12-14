@@ -92,10 +92,17 @@ async function notifyMessage(env, uid, data) {
   if(!members.some(x=>x.stringValue===uid))throw new Error("not_a_member");
   const sender=doc.fields?.members?.arrayValue?.values||[];
   const targets=members.map(x=>x.stringValue).filter(x=>x!==uid);
-  let sent=0;for(const target of targets){const result=await sendToUser(env,target,data.senderName||"新しいメッセージ",String(data.text||"メッセージが届きました").slice(0,120),"messenger");sent+=result.sent;}
+  let sent=0;for(const target of targets){const result=await sendToUser(env,target,message.fields?.senderName?.stringValue||"新しいメッセージ",String(message.fields?.text?.stringValue||"メッセージが届きました").slice(0,120),"messenger");sent+=result.sent;}
   return {sent};
 }
 async function notifySocial(env, uid, data) {
+  if(typeof data.postId!=="string" || data.postId.length>256)throw new Error("post_id_required");
+  const postRes=await fsRequest(env,`socialPosts/${encodeURIComponent(data.postId)}`);
+  if(!postRes.ok)throw new Error("post_not_found");
+  const post=await postRes.json();
+  if(post.fields?.uid?.stringValue!==uid)throw new Error("post_author_mismatch");
+  const postName=post.fields?.name?.stringValue||"新しい投稿";
+  const postText=String(post.fields?.text?.stringValue||"投稿がありました").slice(0,120);
   const q=await fetch(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`,{method:"POST",headers:{Authorization:"Bearer "+await accessToken(env),"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{
     from:[{collectionId:"users"}],
     where:{fieldFilter:{field:{fieldPath:"following"},op:"ARRAY_CONTAINS",value:{stringValue:uid}}},
@@ -103,7 +110,7 @@ async function notifySocial(env, uid, data) {
   }})});
   if(!q.ok)return {sent:0,warning:"follower_query_failed"};
   const rows=await q.json();let sent=0;
-  for(const row of rows){const name=row.document?.name||"";const follower=name.split("/").pop();if(follower&&follower!==uid){const r=await sendToUser(env,follower,data.name||"新しい投稿",String(data.text||"投稿がありました").slice(0,120),"social");sent+=r.sent;}}
+  for(const row of rows){const name=row.document?.name||"";const follower=name.split("/").pop();if(follower&&follower!==uid){const r=await sendToUser(env,follower,postName,postText,"social");sent+=r.sent;}}
   return {sent};
 }
 export default {
