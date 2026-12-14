@@ -30,7 +30,7 @@ async function accessToken(env) {
   const now = Math.floor(Date.now()/1000);
   const header = b64u(enc(JSON.stringify({alg:"RS256",typ:"JWT"})));
   const claim = b64u(enc(JSON.stringify({
-    iss:sa.client_email, scope:"https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore",
+    iss:sa.client_email, scope:"https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.database",
     aud:"https://oauth2.googleapis.com/token", iat:now, exp:now+3600
   })));
   const unsigned = header+"."+claim;
@@ -59,7 +59,9 @@ async function tokensFor(env, uid) {
   const d=await r.json();
   return (d.documents||[]).map(x=>x.fields?.token?.stringValue).filter(Boolean);
 }
-async function sendToUser(env, uid, title, body, app, url="/") {
+async function sendToUser(env, uid, title, body, app, url) {
+  url = url || env.APP_URL;
+  if(!url || !url.startsWith("https://")) throw new Error("APP_URL_must_be_https");
   const [tokens, token]=await Promise.all([tokensFor(env,uid),accessToken(env)]);
   const results=await Promise.all(tokens.map(async t=>{
     const r=await fetch(`https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`,{
@@ -114,14 +116,18 @@ export default {
       let result;
       if(data.type==="message" && typeof data.conversationId==="string" && data.conversationId.length<256) result=await notifyMessage(env,uid,data);
       else if(data.type==="social-post")result=await notifySocial(env,uid,data);
-      else if(data.type==="call" && typeof data.callId==="string" && data.callId.length<256) {
+      else if((data.type==="call" || data.type==="missed-call") && typeof data.callId==="string" && data.callId.length<256) {
         const token=await accessToken(env);
         const callUrl=env.FIREBASE_DATABASE_URL.replace(/\\/$/,"")+"/calls/"+encodeURIComponent(data.callId)+".json?access_token="+encodeURIComponent(token);
         const callRes=await fetch(callUrl);
         if(!callRes.ok)throw new Error("call_lookup_failed");
         const call=await callRes.json();
-        if(!call || call.from!==uid || typeof call.to!=="string" || call.state!=="ringing")throw new Error("call_not_authorized");
-        result=await sendToUser(env,call.to,call.fromName||"音声通話の着信","着信があります。block OS 1を開いて応答してください。","messenger","/");
+        if(!call || call.from!==uid || typeof call.to!=="string")throw new Error("call_not_authorized");
+        if(data.type==="call" && call.state==="ringing") {
+          result=await sendToUser(env,call.to,call.fromName||"音声通話の着信","着信があります。block OS 1を開いて応答してください。","messenger");
+        } else if(data.type==="missed-call" && call.state==="ended" && call.missed===true && !call.answer) {
+          result=await sendToUser(env,call.to,"不在着信",(call.fromName||"ユーザー")+" からの着信がありました。","messenger");
+        } else throw new Error("call_state_not_eligible");
       }
       else return json({error:"invalid_request"},400);
       return json({ok:true,...result});
