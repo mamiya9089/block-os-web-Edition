@@ -9,8 +9,9 @@ Set these in Cloudflare Worker Settings:
 - Variable `FIREBASE_API_KEY`: Firebase Web API key.
 - Variable `FIREBASE_PROJECT_ID`: `block-os-messenger`.
 - Variable `FIREBASE_DATABASE_URL`: `https://block-os-messenger-default-rtdb.asia-southeast1.firebasedatabase.app`.
+- Variable `APP_URL`: the public HTTPS URL of block OS 1 (for example your GitHub Pages URL).
 
-The service account needs permission to send Firebase Cloud Messaging and access Firestore (for example Firebase Cloud Messaging API Admin and Cloud Datastore User, subject to your project's IAM policy).
+The service account needs permission to send Firebase Cloud Messaging, access Firestore, and read the Realtime Database call records (for example Firebase Cloud Messaging API Admin, Cloud Datastore User, and appropriate Realtime Database access, subject to your project's IAM policy).
 
 ## Deploy
 1. Create a Worker named `block-os-notifications`.
@@ -27,6 +28,6 @@ This worker validates the Firebase ID token through Identity Toolkit, then uses 
 - Message and call pushes are sent from the foreground app when the sender creates the event; the receiving device can be closed.
 - Social post pushes go to users whose users/{uid}.following array contains the poster UID.
 - The current app source has no like/comment event implementation, so those notifications cannot be emitted yet.
-- Missed-call push requires an explicit missed/no-answer state transition; this version sends the incoming-call push only.
+- Missed-call push is sent after the caller's 45-second no-answer timeout; it is not sent for a caller-cancelled call.
 - Browser/PWA notification delivery depends on OS permission, network, and platform support.
 - Test in a second account/device after deploying. This source has not been deployed or live-tested.
