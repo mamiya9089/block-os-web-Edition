@@ -229,7 +229,7 @@ box.querySelector('#bs-publish').onclick=async()=>{const input=box.querySelector
 const b=box.querySelector('#bs-publish');b.disabled=true;b.textContent='投稿中…';
 try{const profile=await fs.collection('users').doc(user.uid).get(),d=profile.exists?profile.data():{};let imageUrl=null,imagePath=null;
 if(file){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type]||'img';imagePath='social-posts/'+user.uid+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;const storage=await ensureBStorage();const ref=storage.ref().child(imagePath);await ref.put(file,{contentType:file.type,customMetadata:{ownerUid:user.uid}});imageUrl=await ref.getDownloadURL()}
-await fs.collection('socialPosts').add({uid:user.uid,name:d.name||user.email||'ユーザー',text:body,imageUrl:imageUrl||'',imagePath:imagePath||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});blockOSNotifyServer({type:'social-post',name:d.name||user.email||'ユーザー',text:body});
+const createdPost=await fs.collection('socialPosts').add({uid:user.uid,name:d.name||user.email||'ユーザー',text:body,imageUrl:imageUrl||'',imagePath:imagePath||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});blockOSNotifyServer({type:'social-post',postId:createdPost.id});
 input.value='';imageInput.value='';selectedImage=null;imageName.textContent='画像なし（5MBまで）';preview.style.display='none';preview.innerHTML='';removeImage.style.display='none';loadTab()
 }catch(e){alert('投稿できませんでした。\n'+(e.message||e.code)+'\nFirebase Storageのルールも確認してください。')}
 finally{b.disabled=false;b.textContent='投稿する'}};
