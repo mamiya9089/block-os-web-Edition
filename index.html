@@ -86,7 +86,7 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyANiC2CP994nWODtqz-eO20ObJeTtFmcAU",authDomain:"block-os-messenger.firebaseapp.com",databaseURL:"https://block-os-messenger-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"block-os-messenger",storageBucket:"block-os-messenger.firebasestorage.app",messagingSenderId:"122676933969",appId:"1:122676933969:web:472ae80caec60d62628f70"};
 firebase.initializeApp(firebaseConfig);
-const BLOCKOS_NOTIFICATION_ENDPOINT='';
+const BLOCKOS_NOTIFICATION_ENDPOINT='https://floral-voice-b8db.zattsou55.workers.dev';
 async function blockOSNotifyServer(payload){
   if(!BLOCKOS_NOTIFICATION_ENDPOINT)return;
   try{
