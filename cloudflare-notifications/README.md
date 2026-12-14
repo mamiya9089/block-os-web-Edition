@@ -1,0 +1,31 @@
+# block OS 1 Push Notifications (Cloudflare Workers)
+
+This worker sends FCM Web Push notifications without Firebase Cloud Functions. Keep Firebase on Spark. Cloudflare Workers Free limits apply; this is not a guarantee of unlimited or permanently free service.
+
+## Required Worker secrets / variables
+
+Set these in Cloudflare Worker Settings:
+- Secret `FIREBASE_SERVICE_ACCOUNT`: the full JSON service-account key for the Firebase project. Keep it server-side; never commit it or put it in index.html.
+- Variable `FIREBASE_API_KEY`: Firebase Web API key.
+- Variable `FIREBASE_PROJECT_ID`: `block-os-messenger`.
+
+The service account needs permission to send Firebase Cloud Messaging and access Firestore (for example Firebase Cloud Messaging API Admin and Cloud Datastore User, subject to your project's IAM policy).
+
+## Deploy
+1. Create a Worker named `block-os-notifications`.
+2. Upload `src/index.js` as the Worker code, or deploy with Wrangler from this folder.
+3. Add the variables/secrets above.
+4. Copy the Worker URL into the `BLOCKOS_NOTIFICATION_ENDPOINT` constant near the top of index.html.
+5. Deploy the updated site.
+
+## Endpoints
+POST / with Firebase ID token in Authorization: Bearer <token>. JSON body type is message, social-post, or call.
+This worker validates the Firebase ID token through Identity Toolkit, then uses the service account to send FCM v1 messages and write users/{uid}/notifications records.
+
+## Limitations
+- Message and call pushes are sent from the foreground app when the sender creates the event; the receiving device can be closed.
+- Social post pushes go to users whose users/{uid}.following array contains the poster UID.
+- The current app source has no like/comment event implementation, so those notifications cannot be emitted yet.
+- Missed-call push requires an explicit missed/no-answer state transition; this version sends the incoming-call push only.
+- Browser/PWA notification delivery depends on OS permission, network, and platform support.
+- Test in a second account/device after deploying. This source has not been deployed or live-tested.
