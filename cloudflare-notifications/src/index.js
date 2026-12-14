@@ -78,6 +78,11 @@ async function sendToUser(env, uid, title, body, app, url="/") {
   return {sent:results.filter(x=>x>=200&&x<300).length,failed:results.filter(x=>x<200||x>=300).length};
 }
 async function notifyMessage(env, uid, data) {
+  if(typeof data.messageId!=="string" || data.messageId.length>256)throw new Error("message_id_required");
+  const msg=await fsRequest(env,`conversations/${encodeURIComponent(data.conversationId)}/messages/${encodeURIComponent(data.messageId)}`);
+  if(!msg.ok)throw new Error("message_not_found");
+  const message=await msg.json();
+  if(message.fields?.sender?.stringValue!==uid)throw new Error("message_sender_mismatch");
   const c=await fsRequest(env,`conversations/${encodeURIComponent(data.conversationId)}`);
   if(!c.ok)throw new Error("conversation_not_found");
   const doc=await c.json();
@@ -89,7 +94,7 @@ async function notifyMessage(env, uid, data) {
   return {sent};
 }
 async function notifySocial(env, uid, data) {
-  const q=await fsRequest(env,":runQuery",{method:"POST",body:JSON.stringify({structuredQuery:{
+  const q=await fetch(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`,{method:"POST",headers:{Authorization:"Bearer "+await accessToken(env),"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{
     from:[{collectionId:"users"}],
     where:{fieldFilter:{field:{fieldPath:"following"},op:"ARRAY_CONTAINS",value:{stringValue:uid}}},
     limit:100
@@ -109,7 +114,15 @@ export default {
       let result;
       if(data.type==="message" && typeof data.conversationId==="string" && data.conversationId.length<256) result=await notifyMessage(env,uid,data);
       else if(data.type==="social-post")result=await notifySocial(env,uid,data);
-      else if(data.type==="call" && typeof data.to==="string" && data.to!==uid)result=await sendToUser(env,data.to,data.fromName||"音声通話の着信", "着信があります。block OS 1を開いて応答してください。","messenger","/");
+      else if(data.type==="call" && typeof data.callId==="string" && data.callId.length<256) {
+        const token=await accessToken(env);
+        const callUrl=env.FIREBASE_DATABASE_URL.replace(/\\/$/,"")+"/calls/"+encodeURIComponent(data.callId)+".json?access_token="+encodeURIComponent(token);
+        const callRes=await fetch(callUrl);
+        if(!callRes.ok)throw new Error("call_lookup_failed");
+        const call=await callRes.json();
+        if(!call || call.from!==uid || typeof call.to!=="string" || call.state!=="ringing")throw new Error("call_not_authorized");
+        result=await sendToUser(env,call.to,call.fromName||"音声通話の着信","着信があります。block OS 1を開いて応答してください。","messenger","/");
+      }
       else return json({error:"invalid_request"},400);
       return json({ok:true,...result});
     } catch(e) { return json({error:String(e.message||"internal_error")},401); }
