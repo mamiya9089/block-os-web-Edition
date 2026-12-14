@@ -86,6 +86,21 @@
 <script>
 const firebaseConfig={apiKey:"AIzaSyANiC2CP994nWODtqz-eO20ObJeTtFmcAU",authDomain:"block-os-messenger.firebaseapp.com",databaseURL:"https://block-os-messenger-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"block-os-messenger",storageBucket:"block-os-messenger.firebasestorage.app",messagingSenderId:"122676933969",appId:"1:122676933969:web:472ae80caec60d62628f70"};
 firebase.initializeApp(firebaseConfig);
+const BLOCKOS_NOTIFICATION_ENDPOINT='';
+async function blockOSNotifyServer(payload){
+  if(!BLOCKOS_NOTIFICATION_ENDPOINT)return;
+  try{
+    const current=firebase.auth().currentUser;if(!current)return;
+    const idToken=await current.getIdToken();
+    const response=await fetch(BLOCKOS_NOTIFICATION_ENDPOINT,{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
+      body:JSON.stringify(payload)
+    });
+    if(!response.ok)console.warn('Push notification request failed:',response.status,await response.text());
+  }catch(error){console.warn('Push notification request failed:',error)}
+}
+window.blockOSNotifyServer=blockOSNotifyServer;
+
 // OS全体で新着メッセージを監視し、Messengerを開いていなくても通知センターへ反映
 (function startGlobalMessageNotifications(){
   let stopConversationQuery=null, messageWatchers=new Map(), activeUid=null;
@@ -214,7 +229,7 @@ box.querySelector('#bs-publish').onclick=async()=>{const input=box.querySelector
 const b=box.querySelector('#bs-publish');b.disabled=true;b.textContent='投稿中…';
 try{const profile=await fs.collection('users').doc(user.uid).get(),d=profile.exists?profile.data():{};let imageUrl=null,imagePath=null;
 if(file){const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type]||'img';imagePath='social-posts/'+user.uid+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;const storage=await ensureBStorage();const ref=storage.ref().child(imagePath);await ref.put(file,{contentType:file.type,customMetadata:{ownerUid:user.uid}});imageUrl=await ref.getDownloadURL()}
-await fs.collection('socialPosts').add({uid:user.uid,name:d.name||user.email||'ユーザー',text:body,imageUrl:imageUrl||'',imagePath:imagePath||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+await fs.collection('socialPosts').add({uid:user.uid,name:d.name||user.email||'ユーザー',text:body,imageUrl:imageUrl||'',imagePath:imagePath||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});blockOSNotifyServer({type:'social-post',name:d.name||user.email||'ユーザー',text:body});
 input.value='';imageInput.value='';selectedImage=null;imageName.textContent='画像なし（5MBまで）';preview.style.display='none';preview.innerHTML='';removeImage.style.display='none';loadTab()
 }catch(e){alert('投稿できませんでした。\n'+(e.message||e.code)+'\nFirebase Storageのルールも確認してください。')}
 finally{b.disabled=false;b.textContent='投稿する'}};
@@ -342,7 +357,7 @@ function renderMessenger(root){
  }
  const ref=conversationRef.collection('messages').orderBy('createdAt','asc').limit(100);
  unsubs.push(ref.onSnapshot(ss=>{const t=root.querySelector('#bm-thread');if(!t)return;t.innerHTML='';ss.docs.forEach(d=>{const m=d.data(),mine=m.sender===user.uid,el=document.createElement('div');el.style.cssText='align-self:'+(mine?'flex-end':'flex-start')+';max-width:85%;padding:9px 11px;border-radius:10px;background:'+(mine?'#315d9a':'#252525')+';overflow-wrap:anywhere';el.textContent=m.text||'';t.append(el)});t.scrollTop=t.scrollHeight},e=>{const st=root.querySelector('#bm-chat-status');if(st)st.textContent='同期エラー：'+e.message}));
- const send=async()=>{const input=root.querySelector('#bm-message'),v=input.value.trim();if(!v)return;if(v.length>4000){alert('メッセージは4000文字以内にしてください。');return}try{await fs.collection('conversations').doc(pair).collection('messages').add({sender:user.uid,senderName:profile?.name||user.displayName||'ユーザー',text:v,createdAt:firebase.firestore.FieldValue.serverTimestamp()});input.value=''}catch(e){const st=root.querySelector('#bm-chat-status');if(st)st.textContent='送信失敗：'+e.message}};const sendButton=root.querySelector('#bm-send'),messageInput=root.querySelector('#bm-message');if(sendButton)sendButton.onclick=send;if(messageInput)messageInput.onkeydown=e=>{if(e.key==='Enter')send()};
+ const send=async()=>{const input=root.querySelector('#bm-message'),v=input.value.trim();if(!v)return;if(v.length>4000){alert('メッセージは4000文字以内にしてください。');return}try{const sentMessage=await fs.collection('conversations').doc(pair).collection('messages').add({sender:user.uid,senderName:profile?.name||user.displayName||'ユーザー',text:v,createdAt:firebase.firestore.FieldValue.serverTimestamp()});blockOSNotifyServer({type:'message',conversationId:pair,messageId:sentMessage.id,senderName:profile?.name||user.displayName||'ユーザー',text:v});input.value=''}catch(e){const st=root.querySelector('#bm-chat-status');if(st)st.textContent='送信失敗：'+e.message}};const sendButton=root.querySelector('#bm-send'),messageInput=root.querySelector('#bm-message');if(sendButton)sendButton.onclick=send;if(messageInput)messageInput.onkeydown=e=>{if(e.key==='Enter')send()};
  }
  // TURN credentials must be supplied from a trusted token endpoint; never hard-code permanent secrets in this public HTML.
  const TURN_ICE_SERVERS = [];
@@ -388,7 +403,7 @@ function renderMessenger(root){
    const id=crypto.randomUUID();callRef=rtdb.ref('/calls/'+id);
    callPc.onicecandidate=e=>{if(e.candidate&&callRef)callRef.child('callerCandidates').push(e.candidate.toJSON()).catch(err=>console.warn('caller ICE write failed',err))};
    const offer=await callPc.createOffer();
-   await callRef.set({from:user.uid,to:uid,fromName:profile?.name||user.displayName||'ユーザー',offer:{type:offer.type,sdp:offer.sdp},state:'ringing',createdAt:firebase.database.ServerValue.TIMESTAMP});
+   await callRef.set({from:user.uid,to:uid,fromName:profile?.name||user.displayName||'ユーザー',offer:{type:offer.type,sdp:offer.sdp},state:'ringing',createdAt:firebase.database.ServerValue.TIMESTAMP});blockOSNotifyServer({type:'call',callId:id});
    const valueCb=callRef.on('value',async snap=>{
     const v=snap&&typeof snap.val==='function'?snap.val():null;if(!v||!callPc)return;
     if(v.answer&&!remoteDescriptionReady){try{await callPc.setRemoteDescription(new RTCSessionDescription(v.answer));await flushRemoteCandidates()}catch(err){console.warn('remote answer error',err)}}
