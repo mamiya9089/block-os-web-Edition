@@ -415,7 +415,7 @@ function renderMessenger(root){
    callUnsubs.push(()=>calleeRef.off('child_added',calleeCb));
    await callPc.setLocalDescription(offer);
    callPanel(name+' に発信中','相手の応答を待っています。',true);
-   clearTimeout(callTimeout);callTimeout=setTimeout(()=>{if(callRef&&!remoteDescriptionReady){status('応答がありませんでした。通話を終了します。');endCall(true)}},45000);
+   clearTimeout(callTimeout);callTimeout=setTimeout(()=>{if(callRef&&!remoteDescriptionReady){const missedRef=callRef;status('応答がありませんでした。通話を終了します。');missedRef.update({state:'ended',missed:true}).then(()=>blockOSNotifyServer({type:'missed-call',callId:id})).catch(e=>console.warn('missed-call update failed',e));endCall(false)}},45000);
    callPc.onconnectionstatechange=()=>{if(callPc&&['failed','disconnected'].includes(callPc.connectionState))status('通話接続が不安定です。ネットワークまたはTURN設定を確認してください。')};
   }catch(e){endCall(false);showError(e)}
  }
