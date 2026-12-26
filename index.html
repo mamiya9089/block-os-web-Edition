@@ -682,4 +682,26 @@ save();setTheme(state.theme);renderDesktop();renderStart();clock();setInterval(c
  }
 })();
 </script>
+<script id="bai-click-fix-v1">
+(function(){
+ function initBAI(){
+  var button=document.getElementById('bai-task-button');
+  var panel=document.getElementById('bai-panel');
+  if(!button||!panel){console.error('b-AI elements missing');return;}
+  function toggleBAI(force){
+   var opening=typeof force==='boolean'?force:!panel.classList.contains('open');
+   panel.classList.toggle('open',opening);
+   panel.setAttribute('aria-hidden',opening?'false':'true');
+   button.classList.toggle('active',opening);
+   if(opening){var field=document.getElementById('bai-input');if(field)field.focus();}
+  }
+  button.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();toggleBAI();});
+  var close=document.getElementById('bai-close');
+  if(close)close.addEventListener('click',function(ev){ev.preventDefault();toggleBAI(false);});
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&panel.classList.contains('open'))toggleBAI(false);});
+  window.blockOSBAIToggle=toggleBAI;
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initBAI,{once:true});else initBAI();
+})();
+</script>
 </body></html>
