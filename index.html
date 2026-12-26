@@ -55,6 +55,24 @@
 .g2048-cell[data-value="2"]{background:#eee4da}.g2048-cell[data-value="4"]{background:#ede0c8}.g2048-cell[data-value="8"]{background:#f2b179;color:#fff}.g2048-cell[data-value="16"]{background:#f59563;color:#fff}.g2048-cell[data-value="32"]{background:#f67c5f;color:#fff}.g2048-cell[data-value="64"]{background:#f65e3b;color:#fff}.g2048-cell[data-value="128"],.g2048-cell[data-value="256"],.g2048-cell[data-value="512"],.g2048-cell[data-value="1024"],.g2048-cell[data-value="2048"]{background:#edcf72;color:#fff;font-size:clamp(15px,4vw,25px)}
 @media(max-width:600px){#lock-clock{top:24vh}#lock-date{top:calc(24vh + clamp(68px,13vw,130px))}}
 
+
+/* b-AI integrated assistant */
+#bai-task-button{flex:0 0 36px;width:36px;height:38px;border:0;border-radius:8px;background:transparent;color:#eaf0ff;display:grid;place-items:center;padding:3px}
+#bai-task-button:hover,#bai-task-button.active{background:#ffffff19}
+#bai-task-button svg{width:29px;height:29px;display:block}
+#bai-panel{position:fixed;z-index:8800;right:12px;bottom:calc(var(--taskbar) + 10px);width:min(430px,calc(100vw - 24px));height:min(620px,calc(100dvh - var(--taskbar) - 28px));display:none;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 60px #000b;backdrop-filter:blur(20px)}
+#bai-panel.open{display:flex}
+#bai-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:#202633}
+#bai-head strong{flex:1;font-size:15px}#bai-head button{border:0;background:transparent;color:inherit;border-radius:7px;padding:6px 9px}
+#bai-status{padding:7px 13px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--line)}
+#bai-messages{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.bai-msg{max-width:92%;padding:10px 12px;border-radius:12px;background:var(--panel2);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.bai-msg.user{align-self:flex-end;background:#294d78;color:#fff}.bai-msg.assistant{align-self:flex-start}.bai-msg a{color:#8db8ff;text-decoration:underline;cursor:pointer}
+#bai-compose{display:flex;gap:7px;padding:10px;border-top:1px solid var(--line)}#bai-input{flex:1;min-width:0;min-height:42px;max-height:110px;resize:vertical}#bai-send{min-width:62px;border:0;border-radius:8px;background:#315f91;color:#fff;padding:8px 12px}
+#bai-settings{display:none;padding:10px;border-top:1px solid var(--line);gap:6px}#bai-settings.open{display:flex;flex-direction:column}#bai-endpoint{width:100%;font-size:12px}
+#bai-tools{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 9px}#bai-tools button{font-size:11px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:inherit}
+@media(max-width:520px){#bai-panel{right:6px;bottom:calc(var(--taskbar) + 6px);width:calc(100vw - 12px);height:min(72dvh,620px)}}
+
 </style>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -68,7 +86,19 @@
 </head><body>
 <div id="runtime-error" role="alert" style="display:none;position:fixed;z-index:20000;inset:12px;background:#181b21;color:#fff;padding:18px;border:1px solid #a44;border-radius:10px;overflow:auto;font:14px/1.5 system-ui"><b>block OSの起動中にエラーが発生しました</b><p id="runtime-error-message"></p><p>この画面をスクリーンショットで送ってください。</p></div>
 <main id="desktop" aria-label="デスクトップ"><div id="desktop-hint">アイコンをドラッグして配置できます。ゴミ箱へドロップするとホーム画面から削除できます。</div><div id="desktop-trash" aria-label="ホーム画面から削除"><span>♲</span><span>ゴミ箱へドロップ</span></div></main>
-<div id="taskbar"><button id="start-button" type="button" aria-label="スタートメニュー"><svg class="brick-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="12" fill="none" stroke="#fff" stroke-width="3.2"/><path d="M4.5 20H59.5 M4.5 35H59.5 M4.5 49.5H59.5" fill="none" stroke="#fff" stroke-width="3.2"/><path d="M22 4.5V20 M43 4.5V20 M14 20V35 M34 20V35 M53 20V35 M24 35V49.5 M45 35V49.5 M14 49.5V59.5 M34 49.5V59.5 M53 49.5V59.5" fill="none" stroke="#fff" stroke-width="3.2"/></svg></button><div id="task-apps"></div><button id="notification-bell" type="button" aria-label="通知を開く" title="通知"><svg class="bell-glyph" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="notification-count" hidden>0</span></button><div id="clock"></div></div>
+<div id="taskbar"><button id="start-button" type="button" aria-label="スタートメニュー"><svg class="brick-logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="12" fill="none" stroke="#fff" stroke-width="3.2"/><path d="M4.5 20H59.5 M4.5 35H59.5 M4.5 49.5H59.5" fill="none" stroke="#fff" stroke-width="3.2"/><path d="M22 4.5V20 M43 4.5V20 M14 20V35 M34 20V35 M53 20V35 M24 35V49.5 M45 35V49.5 M14 49.5V59.5 M34 49.5V59.5 M53 49.5V59.5" fill="none" stroke="#fff" stroke-width="3.2"/></svg></button><div id="task-apps"></div><button id="bai-task-button" type="button" aria-label="b-AIを開く" title="b-AI"><svg viewBox="0 0 64 64" role="img" aria-label="b-AI"><path d="M32 5 55 18v28L32 59 9 46V18Z" fill="#172b49" stroke="#e9f1ff" stroke-width="3"/><path d="M20 25h24M20 33h24M20 41h15" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="42" r="5" fill="#9fc8ff"/></svg></button><button id="notification-bell" type="button" aria-label="通知を開く" title="通知"><svg class="bell-glyph" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="notification-count" hidden>0</span></button><div id="clock"></div></div>
+
+<section id="bai-panel" aria-label="b-AI アシスタント" aria-hidden="true">
+ <header id="bai-head"><strong>b-AI</strong><button id="bai-config-toggle" type="button" title="接続設定">⚙</button><button id="bai-close" type="button" aria-label="閉じる">×</button></header>
+ <div id="bai-status">オンライン接続先未設定 · 接続先を設定するとAIを利用できます</div>
+ <div id="bai-messages"><div class="bai-msg assistant">こんにちは。b-AIです。Web情報の調査やblock OSの使い方をサポートします。
+
+AI接続先を設定すると会話を開始できます。</div></div>
+ <div id="bai-tools"><button type="button" data-bai-tool="search">b-searchで検索</button><button type="button" data-bai-tool="social">b-socialを開く</button><button type="button" data-bai-tool="os">OS情報</button></div>
+ <div id="bai-compose"><textarea id="bai-input" rows="1" placeholder="b-AIに質問する…"></textarea><button id="bai-send" type="button">送信</button></div>
+ <div id="bai-settings"><label class="muted" for="bai-endpoint">AIバックエンドURL（APIキーはここに入力しないでください）</label><input id="bai-endpoint" type="url" placeholder="https://your-server.example/api/b-ai/chat"><div style="display:flex;gap:7px;justify-content:flex-end"><button id="bai-save-endpoint" type="button">保存</button><button id="bai-hide-settings" type="button">閉じる</button></div><small class="muted">GitHub Pages単体では秘密のAPIキーを安全に保持できません。認証・Web検索・ツール実行はバックエンド側で実装してください。</small></div>
+</section>
+
 <section id="start-menu" aria-label="スタートメニュー"><div class="start-head"><strong>block OS 1</strong><span class="muted">Version 1.0</span></div><input id="app-search" type="search" placeholder="アプリを検索"><div id="app-list"></div></section><div id="context-menu"></div><div id="modal-backdrop"><div class="modal" id="modal"></div></div>
 
 <div id="lock-screen" aria-label="ロック画面">
@@ -78,7 +108,27 @@
 <aside id="notification-center" aria-label="通知センター"><button id="notification-close">閉じる</button><h2>通知センター</h2><div id="notification-list"></div><button id="notification-clear">すべて消去</button></aside>
 <div id="notification-swipe-edge" aria-hidden="true"></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js">
+// b-AI front-end shell. Actual model reasoning, web retrieval and secure tool execution live on the configured backend.
+(()=>{
+ const panel=document.getElementById('bai-panel'),toggle=document.getElementById('bai-task-button'),close=document.getElementById('bai-close'),msgs=document.getElementById('bai-messages'),input=document.getElementById('bai-input'),send=document.getElementById('bai-send'),status=document.getElementById('bai-status'),settings=document.getElementById('bai-settings'),endpointInput=document.getElementById('bai-endpoint');
+ if(!panel||!toggle)return;
+ const STORE='blockos-bai-endpoint-v1',history=[];endpointInput.value=localStorage.getItem(STORE)||'';
+ const open=()=>{panel.classList.add('open');panel.setAttribute('aria-hidden','false');toggle.classList.add('active');input.focus()};
+ const shut=()=>{panel.classList.remove('open');panel.setAttribute('aria-hidden','true');toggle.classList.remove('active')};
+ toggle.addEventListener('click',()=>panel.classList.contains('open')?shut():open());close.addEventListener('click',shut);
+ document.getElementById('bai-config-toggle').onclick=()=>settings.classList.toggle('open');document.getElementById('bai-hide-settings').onclick=()=>settings.classList.remove('open');
+ document.getElementById('bai-save-endpoint').onclick=()=>{const v=endpointInput.value.trim();if(v){try{const u=new URL(v);if(!['https:','http:'].includes(u.protocol))throw Error();}catch(_){status.textContent='URLの形式を確認してください';return}}localStorage.setItem(STORE,v);status.textContent=v?'接続先を保存しました。送信時に接続を確認します。':'接続先を未設定にしました';settings.classList.remove('open')};
+ function addMessage(role,text){const d=document.createElement('div');d.className='bai-msg '+role;d.textContent=text;msgs.append(d);msgs.scrollTop=msgs.scrollHeight;return d}
+ function osContext(){return {os:'block OS 1',version:'1.0',apps:(typeof APPS!=='undefined'?APPS.map(a=>({id:a.id,name:a.name,installed:state?.installed?.includes(a.id)})):[]),theme:typeof state!=='undefined'?state.theme:undefined}}
+ async function ask(){const q=input.value.trim();if(!q)return;const endpoint=localStorage.getItem(STORE);if(!endpoint){settings.classList.add('open');status.textContent='先にAIバックエンドURLを設定してください。APIキーはHTMLに埋め込まないでください。';return}input.value='';addMessage('user',q);history.push({role:'user',content:q});const waiting=addMessage('assistant','考えています…');send.disabled=true;status.textContent='AIに接続中…';try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({messages:history,context:osContext(),client:'block-os-web-edition',capabilities:['web_search','web_read','os_info','open_bsearch','open_bsocial']})});if(!response.ok)throw new Error('サーバーエラー '+response.status);const data=await response.json();const answer=String(data.answer||data.message||data.output||'回答がありませんでした。');waiting.textContent=answer;history.push({role:'assistant',content:answer});if(Array.isArray(data.sources)&&data.sources.length){const sourceBox=document.createElement('div');sourceBox.className='bai-msg assistant';sourceBox.textContent='参考リンク';data.sources.slice(0,8).forEach(src=>{const a=document.createElement('a');a.href='#';a.textContent='\n'+String(src.title||src.url||'リンク');a.onclick=e=>{e.preventDefault();openBSearchLink(String(src.url||''))};sourceBox.append(a)});msgs.append(sourceBox)}status.textContent='接続中';}catch(e){waiting.textContent='接続できませんでした：'+(e.message||e)+'\nバックエンドURL、CORS設定、サーバーの稼働状況を確認してください。';status.textContent='接続エラー'}finally{send.disabled=false;msgs.scrollTop=msgs.scrollHeight}}
+ function openBSearchLink(url){if(!url)return;try{const u=new URL(url);if(!['http:','https:'].includes(u.protocol))return;openApp('search');setTimeout(()=>{const w=windows.get('search'),field=w?.querySelector('#url'),go=w?.querySelector('#go');if(field&&go){field.value=u.href;go.click()}},80)}catch(_){}}
+ send.onclick=ask;input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
+ panel.querySelectorAll('[data-bai-tool]').forEach(b=>b.onclick=()=>{const t=b.dataset.baiTool;if(t==='search'){openApp('search');const w=windows.get('search');setTimeout(()=>w?.querySelector('#url')?.focus(),80)}else if(t==='social'){openApp('bsocial')}else if(t==='os'){addMessage('assistant','block OS 1\nテーマ：'+(typeof state!=='undefined'?state.theme:'不明')+'\nインストール済みアプリ：'+(typeof state!=='undefined'?state.installed.length:'不明'));}});
+ window.blockOSBAI={open,close:shut,ask,openBSearchLink};
+})();
+
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
