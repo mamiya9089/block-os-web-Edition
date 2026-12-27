@@ -76,6 +76,13 @@
 
 /* b-AI movable floating panel */
 #bai-panel{touch-action:auto}#bai-head{cursor:move;touch-action:none;user-select:none}#bai-head button{cursor:pointer;touch-action:manipulation}
+
+/* b-AI chat text must be selectable despite desktop-wide selection lock */
+#bai-panel,#bai-panel *{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+#bai-panel button,#bai-head{ -webkit-user-select:none!important;user-select:none!important}
+#bai-head{touch-action:pan-y}
+#bai-messages{ -webkit-user-select:text!important;user-select:text!important;touch-action:pan-y}
+.bai-msg{ -webkit-user-select:text!important;user-select:text!important;cursor:text}
 </style>
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -733,6 +740,15 @@ save();setTheme(state.theme);renderDesktop();renderStart();clock();setInterval(c
   window.addEventListener('resize',function(){if(panel.style.left){var r=panel.getBoundingClientRect();var x=Math.max(0,Math.min(innerWidth-r.width,r.left)),y=Math.max(0,Math.min(innerHeight-r.height,r.top));panel.style.left=x+'px';panel.style.top=y+'px';}});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
+</script>
+<script id="bai-text-select-fix-v1">
+(function(){
+ function fix(){
+  var box=document.getElementById('bai-messages');
+  if(box){box.style.webkitUserSelect='text';box.style.userSelect='text';}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix,{once:true});else fix();
 })();
 </script>
 </body></html>
